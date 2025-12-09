@@ -1,0 +1,108 @@
+CREATE TABLE Employee (
+    emp_id INT PRIMARY KEY,
+    emp_name VARCHAR(50),
+    emp_salary DECIMAL(10,2),
+    emp_department VARCHAR(50)
+);
+
+DELIMITER $$
+
+CREATE PROCEDURE GetEmployeesByDepartment(IN deptName VARCHAR(50))
+BEGIN
+    SELECT * FROM Employee
+    WHERE emp_department = deptName;
+END$$
+
+DELIMITER ;
+
+
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+
+public class EmployeeDAO {
+
+    private Connection conn;
+
+    public EmployeeDAO(Connection conn) {
+        this.conn = conn;
+    }
+
+    public List<Employee> getEmployeesByDepartment(String department) throws SQLException {
+        List<Employee> employees = new ArrayList<>();
+        
+        String sql = "{CALL GetEmployeesByDepartment(?)}";
+        try (CallableStatement cs = conn.prepareCall(sql)) {
+            cs.setString(1, department); 
+            
+            ResultSet rs = cs.executeQuery();
+            while (rs.next()) {
+                Employee emp = new Employee();
+                emp.setEmpId(rs.getInt("emp_id"));
+                emp.setEmpName(rs.getString("emp_name"));
+                emp.setEmpSalary(rs.getDouble("emp_salary"));
+                emp.setEmpDepartment(rs.getString("emp_department"));
+                employees.add(emp);
+            }
+        }
+        return employees;
+    }
+}
+
+Employee.java
+
+public class Employee {
+    private int empId;
+    private String empName;
+    private double empSalary;
+    private String empDepartment;
+
+    public int getEmpId() { return empId; }
+    public void setEmpId(int empId) { this.empId = empId; }
+
+    public String getEmpName() { return empName; }
+    public void setEmpName(String empName) { this.empName = empName; }
+
+    public double getEmpSalary() { return empSalary; }
+    public void setEmpSalary(double empSalary) { this.empSalary = empSalary; }
+
+    public String getEmpDepartment() { return empDepartment; }
+    public void setEmpDepartment(String empDepartment) { this.empDepartment = empDepartment; }
+}
+
+What is a DB Cursor in Stored Procedures?
+*A cursor in a database is like a pointer that allows you to traverse over the rows of a query result one by one.
+*In stored procedures, cursors are used to process each row individually when set-based operations are not enough.
+
+Steps to use a cursor in stored procedures:
+1,Declare the cursor for a query.
+2,Open the cursor.
+3,Fetch rows from the cursor one by one.
+4,Close the cursor after processing.
+
+Example:
+DELIMITER $$
+
+CREATE PROCEDURE ProcessEmployees()
+BEGIN
+    DECLARE done INT DEFAULT 0;
+    DECLARE empName VARCHAR(50);
+
+    DECLARE cur CURSOR FOR SELECT emp_name FROM Employee;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+
+    OPEN cur;
+
+    read_loop: LOOP
+        FETCH cur INTO empName;
+        IF done THEN
+            LEAVE read_loop;
+        END IF;
+        -- Process each employee name (e.g., print or log)
+        SELECT empName;
+    END LOOP;
+
+    CLOSE cur;
+END$$
+
+DELIMITER ;
